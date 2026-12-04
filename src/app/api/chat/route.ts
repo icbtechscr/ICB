@@ -1,3 +1,4 @@
+import { allowChatRequest, readChatBody } from "@/lib/chat-rate-limit";
 import { NextResponse } from "next/server";
 import { generarRespuesta, type ChatMessage } from "@/lib/ai";
 import { searchProductsLoose } from "@/lib/products";
@@ -79,8 +80,12 @@ const handlers = {
 };
 
 export async function POST(req: Request) {
+  if (!allowChatRequest(req.headers)) return NextResponse.json({ error: "Demasiadas consultas. Intentá nuevamente en un minuto." }, { status: 429, headers: { "Retry-After": "60" } });
+  let body: Body;
+  try { body = await readChatBody(req) as Body; }
+  catch (error) { return NextResponse.json({error: "Solicitud inválida o demasiado larga."}, {status: error instanceof Error && error.message === "chat_body_limit" ? 413 : 400}); }
   try {
-    const body = (await req.json()) as Body;
+    if (!body || typeof body !== "object") return NextResponse.json({error: "Solicitud inválida."}, {status: 400});
     const raw = Array.isArray(body.messages) ? body.messages : [];
 
     // Saneamos: solo roles válidos, contenido no vacío, y limitamos el historial

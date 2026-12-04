@@ -186,7 +186,7 @@ export function AdminShell({
         const u = data.user;
         const full = (u?.user_metadata?.full_name as string) ?? "";
         setName(full || u?.email?.split("@")[0] || "");
-        setIsDev((u?.user_metadata?.role as string) === "dev");
+        setIsDev((u?.app_metadata?.role as string) === "dev");
       });
     return () => {
       active = false;

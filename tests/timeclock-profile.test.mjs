@@ -18,7 +18,7 @@ const roles = load('lib/roles.ts', {'./image-url':{rewriteMediaUrl:v=>v}});
 const clock = load('lib/timeclock.ts');
 const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const other='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-const admin = {id, user_metadata:{full_name:'Admin que marca',role:'admin',branch_ids:['cartago'],clock_in_required:true}};
+const admin = {id, user_metadata:{full_name:'Admin que marca'},app_metadata:{role:'admin',branch_ids:['cartago'],clock_in_required:true}};
 const noop=()=>{};
 const jsx = (type,props)=>({type,props});
 const runtime={'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'}};
@@ -27,18 +27,18 @@ test('marcar no quita ni concede permisos administrativos y no activa otros admi
   assert.equal(roles.getUserRole(admin),'admin');
   assert.equal(roles.isAdminLike(roles.getUserRole(admin)),true);
   assert.equal(roles.mustClockIn(admin),true);
-  assert.equal(roles.mustClockIn({user_metadata:{role:'admin'}}),false);
-  assert.equal(roles.mustClockIn({user_metadata:{role:'admin',clock_in_required:'true'}}),false);
+  assert.equal(roles.mustClockIn({app_metadata:{role:'admin'}}),false);
+  assert.equal(roles.mustClockIn({app_metadata:{role:'admin',clock_in_required:'true'}}),false);
   assert.equal(roles.mustClockIn('admin'),false);
-  for (const role of ['dev','colaborador']) assert.equal(roles.mustClockIn({user_metadata:{role}}),true);
-  assert.equal(roles.getUserRole({user_metadata:{role:'colaborador',clock_in_required:true}}),'colaborador');
+  for (const role of ['dev','colaborador']) assert.equal(roles.mustClockIn({app_metadata:{role}}),true);
+  assert.equal(roles.getUserRole({app_metadata:{role:'colaborador',clock_in_required:true}}),'colaborador');
 });
 
 test('roster pagina, incluye admin autorizado y conserva error en vez de ocultar la lista', async () => {
   const calls=[];
   const rosterLib=load('lib/timeclock-roster.ts',{'./roles':roles,'./supabase':{createAdminClient:()=>({auth:{admin:{listUsers:async opts=>{
     calls.push(opts.page);
-    return {data:{users:opts.page===1?Array.from({length:500},(_,i)=>({id:String(i),user_metadata:{role:'admin'}})):[admin]},error:null};
+    return {data:{users:opts.page===1?Array.from({length:500},(_,i)=>({id:String(i),app_metadata:{role:'admin'}})):[admin]},error:null};
   }}}})}});
   const roster=await rosterLib.listTimeclockEmployees();
   assert.deepEqual(calls,[1,2]);
@@ -142,7 +142,7 @@ test('una marca nueva usa Cartago asignado y GPS validado sin alterar rol ni otr
   assert.equal(writes[0].within_range,true);
   assert.equal(writes[0].distance_m,0);
   assert.equal(writes[0].latitude,cartago.lat);
-  assert.equal(admin.user_metadata.role,'admin');
+  assert.equal(admin.app_metadata.role,'admin');
   const rejected=await route.POST(new Request('https://example.invalid/api/timeclock/punch',{method:'POST',body:JSON.stringify({punchType:'entrada'})}));
   assert.equal(rejected.status,400);
   assert.equal(writes.length,1);

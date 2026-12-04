@@ -32,7 +32,7 @@ export function isVacationStatus(v: unknown): v is VacationStatus {
   );
 }
 
-// --- Perfil RRHH (vive en auth.users.user_metadata) ---
+// --- Perfil RRHH (vive en auth.users.app_metadata) ---
 
 export type EmployeeHrProfile = {
   cedula: string;
@@ -47,12 +47,13 @@ export type EmployeeHrProfile = {
 
 type MetadataCarrier = {
   user_metadata?: Record<string, unknown> | null;
+  app_metadata?: Record<string, unknown> | null;
 };
 
 export function getEmployeeHrProfile(
   user: MetadataCarrier | null | undefined
 ): EmployeeHrProfile {
-  const meta = user?.user_metadata ?? {};
+  const meta = user?.app_metadata ?? {};
   const rate = Number(meta.vacation_rate);
   const adjust = Number(meta.vacation_adjust);
   const hire = typeof meta.hire_date === "string" ? meta.hire_date : "";

@@ -19,6 +19,7 @@ export async function PATCH(
       vacationRate?: number;
       vacationAdjust?: number;
       entryTime?: string;
+      clockInRequired?: boolean;
     };
 
     const admin = createAdminClient();
@@ -27,12 +28,9 @@ export async function PATCH(
     const { data: existing, error: getErr } =
       await admin.auth.admin.getUserById(id);
     if (getErr) return new NextResponse(getErr.message, { status: 400 });
-    const meta = { ...(existing.user?.user_metadata ?? {}) } as Record<
-      string,
-      unknown
-    >;
-
-    if (typeof body.name === "string") meta.full_name = body.name.trim();
+    const meta: Record<string, unknown> = {};
+    const profile: Record<string, unknown> = {};
+    if (typeof body.name === "string") profile.full_name = body.name.trim();
     if (
       body.role === "admin" ||
       body.role === "colaborador" ||
@@ -42,7 +40,7 @@ export async function PATCH(
     }
     if (Array.isArray(body.branchIds)) {
       meta.branch_ids = body.branchIds.filter((x) => typeof x === "string");
-      delete meta.branch_id; // limpiar el campo legacy
+      meta.branch_id = null; // eliminar el campo legacy en el merge de Auth
     }
     if (typeof body.cedula === "string") meta.cedula = body.cedula.trim();
     if (body.hireDate === null) meta.hire_date = null;
@@ -62,10 +60,13 @@ export async function PATCH(
       meta.entry_time = body.entryTime;
     }
 
+    if (typeof body.clockInRequired === "boolean") meta.clock_in_required = body.clockInRequired;
+
     const attrs: {
       user_metadata: Record<string, unknown>;
+      app_metadata: Record<string, unknown>;
       password?: string;
-    } = { user_metadata: meta };
+    } = { user_metadata: profile, app_metadata: meta };
 
     if (body.password) {
       if (body.password.length < 8) {

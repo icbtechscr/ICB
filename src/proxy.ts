@@ -1,12 +1,12 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getUserRole, canSell } from "@/lib/roles";
-import { writeAuditEvent } from "@/lib/audit";
+import { writeAuditEvent, enqueuePublicAudit } from "@/lib/audit";
 import { portalSgiDestination, retiredWorkerApi } from "@/lib/portal-sgi-redirect";
 import { adminSgiDestination } from "@/lib/admin-sgi-redirect";
 import { createAdminClient } from "@/lib/supabase";
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   const adminDestination = adminSgiDestination(request.nextUrl.pathname, request.nextUrl.search);
   if (adminDestination) return ["GET", "HEAD"].includes(request.method)
     ? NextResponse.redirect(adminDestination, 307)
@@ -27,8 +27,9 @@ export async function proxy(request: NextRequest) {
   const authenticatedApi = ["/api/portal", "/api/timeclock", "/api/push"].some(p => path === p || path.startsWith(p + "/"));
   if (!protectedPath && !authenticatedApi) {
     if (!/\.[a-z0-9]+$/i.test(path) && !request.headers.has("next-router-prefetch")) {
-      await writeAuditEvent({ action: "REQUEST_RECEIVED", table_name: "website", source: path, request_id: requestId,
+      const pending = enqueuePublicAudit({ action: "REQUEST_RECEIVED", table_name: "website", source: path, request_id: requestId,
         details: { method: request.method, outcome: "received", authenticated: false } });
+      if (event) event.waitUntil(pending); else await pending;
     }
     return response;
   }

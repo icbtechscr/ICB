@@ -108,8 +108,9 @@ export async function POST(req: Request) {
       email,
       password,
       email_confirm: true,
-      user_metadata: {
-        full_name: name,
+      user_metadata: { full_name: name },
+      app_metadata: {
+        sgi_authority_v1: true,
         role,
         branch_ids: branchIds,
         cedula,

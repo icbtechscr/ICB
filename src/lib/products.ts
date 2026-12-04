@@ -519,14 +519,15 @@ export async function getProductsByCategoryDeep(slug: string): Promise<Product[]
     .maybeSingle();
   if (e1) {
     warnQuery("getProductsByCategoryDeep", e1);
-    return [];
+    throw e1;
   }
   if (!cat) return [];
 
   // Árbol completo (tabla chica) para juntar todos los descendientes.
-  const { data: all } = await supabase
+  const { data: all, error: treeError } = await supabase
     .from("categories")
     .select("id, parent_id");
+  if (treeError) throw treeError;
   const childrenMap = new Map<string, string[]>();
   for (const c of (all ?? []) as { id: string; parent_id: string | null }[]) {
     if (!c.parent_id) continue;
@@ -567,16 +568,18 @@ export async function getProductsByCategoryDeep(slug: string): Promise<Product[]
 export async function getChildCategories(
   slug: string
 ): Promise<{ name: string; slug: string; count: number }[]> {
-  const { data: cat } = await supabase
+  const { data: cat, error: catalogError } = await supabase
     .from("categories")
     .select("id")
     .eq("slug", slug)
     .maybeSingle();
+  if (catalogError) throw catalogError;
   if (!cat) return [];
-  const { data } = await supabase
+  const { data, error: childError } = await supabase
     .from("categories")
     .select("name, slug, product_categories(count)")
     .eq("parent_id", cat.id);
+  if (childError) throw childError;
   return ((data ?? []) as unknown as {
     name: string;
     slug: string;
@@ -595,10 +598,11 @@ export async function getProductsByCategorySlugs(
   slugs: string[]
 ): Promise<Product[]> {
   if (!slugs.length) return [];
-  const { data: cats } = await supabase
+  const { data: cats, error: catsError } = await supabase
     .from("categories")
     .select("id")
     .in("slug", slugs);
+  if (catsError) throw catsError;
   const ids = (cats ?? []).map((c) => c.id);
   if (!ids.length) return [];
   const { data: pcs, error } = await withStockStatusFallback(

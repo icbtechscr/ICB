@@ -47,6 +47,7 @@ export async function POST(req: Request) {
       password,
       email_confirm: true,
       user_metadata: { full_name: name },
+      app_metadata: { role: "admin", sgi_authority_v1: true },
     });
     if (error) return new NextResponse(error.message, { status: 400 });
     return NextResponse.json({
