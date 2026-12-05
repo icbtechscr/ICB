@@ -44,4 +44,14 @@ if(isSgi){
   let wanted='in_stock',requests=[];const store=load('src/lib/use-stock-display.ts',{'react':{useSyncExternalStore:(subscribe,get)=>{subscribe(()=>{});return get()},useEffect:fn=>fn()},'./stock-display':modes},{queueMicrotask,setInterval:()=>1,clearInterval(){},window:{addEventListener(){},removeEventListener(){}},document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},fetch:async url=>{requests.push(url);return Response.json({modes:{[uuid]:wanted,[uuid2]:wanted}})}});
   store.useStockDisplay(uuid);store.useStockDisplay(uuid2);await new Promise(r=>setTimeout(r,0));assert.equal(requests.length,1);assert.match(requests[0],new RegExp(uuid2));assert.equal(store.useStockDisplay(uuid),'in_stock');wanted='automatic';await new Promise(r=>setTimeout(r,0));assert.equal(store.useStockDisplay(uuid),'automatic');
  });
+ test('items without their own inventory, such as kits, show no sold-out label and still cannot be bought',()=>{
+  mode='unavailable';let added=0;
+  assert.equal(modes.stockDisplayMode('unavailable'),'unavailable');assert.equal(modes.manualStockLabel('unavailable'),null);
+  assert.equal(render(React.createElement(badge.StockDisplayBadge,{id:uuid},React.createElement('span',null,'Agotado'))),'');
+  const p={id:uuid,name:'Kit',slug:'kit',sku:'KIT-1',priceCRC:100,salePriceCRC:null,stockQty:0,stockStatus:'out_of_stock',brand:null,images:[],categories:[],description:'',shortDescription:''};
+  const mocks={'next/link':{default:({children,href})=>React.createElement('a',{href},children)},'./StockDisplayBadge':badge,'@/components/seasonal/ChristmasFrame':{ChristmasFrame:()=>null},'@/components/ProductImage':{ProductImage:()=>null,normalizeProductImageSrc:s=>s},'@/lib/cart':{useCart:()=>({add(){added++}})},'@/lib/use-stock-display':{useStockDisplay:()=>mode},'@/lib/web-purchase-stock':load('src/lib/web-purchase-stock.ts'),'@/lib/stock':stock,'@/lib/utils':{formatCRC:n=>'₡'+n},'framer-motion':{motion:{article:({children,className})=>React.createElement('article',{className},children)}}};
+  const html=render(React.createElement(load('src/components/ProductCard.tsx',mocks).ProductCard,{product:p}));
+  assert.doesNotMatch(html,/agotado/i);assert.match(html,/<button[^>]*disabled=""/);assert.equal(added,0);
+  const sale=load('src/lib/web-purchase-stock.ts').webPurchaseStock('in_stock',10,'unavailable');assert.equal(stock.isPurchasableProduct(sale.stockStatus,sale.stockQty,100),false);
+ });
 }
