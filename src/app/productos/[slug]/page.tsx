@@ -394,7 +394,10 @@ function SpecsBlock({
     ["SKU", product.sku],
     [
       "Disponibilidad",
-      STOCK_LABELS[effectiveStockStatus(product.stockStatus, product.stockQty)],
+      // Zero stock shows no availability row: never print "Agotado" here.
+      effectiveStockStatus(product.stockStatus, product.stockQty) === "out_of_stock"
+        ? null
+        : STOCK_LABELS[effectiveStockStatus(product.stockStatus, product.stockQty)],
     ],
     [
       "Precio regular",

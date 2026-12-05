@@ -67,3 +67,9 @@ if(isSgi){
   assert.doesNotMatch(page,/text-ink-500 ring-1 ring-ink-200">\s*\{STOCK_LABELS\[displayStockStatus\]\}/);
  });
 }
+
+test('product specs and catalog filters never print Agotado for zero stock', () => {
+  const page = fs.readFileSync(path.join(root, 'src/app/productos/[slug]/page.tsx'), 'utf8');
+  assert.match(page, /=== "out_of_stock"\s*\? null/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'src/components/CatalogFilters.tsx'), 'utf8'), />Agotados</);
+});
