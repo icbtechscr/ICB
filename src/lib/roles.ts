@@ -1,11 +1,6 @@
 import { rewriteMediaUrl } from "./image-url";
 
-// Rol y sedes de cada usuario viven en auth.users.user_metadata.
-// Roles:
-//   - admin: acceso al panel; marca si clock_in_required=true en su perfil.
-//   - colaborador: solo marca hora.
-//   - dev: acceso a todo (como admin) Y marca hora.
-// Los usuarios sin `role` se tratan como 'admin' (compatibilidad).
+// Autoridad administrada en auth.users.app_metadata. user_metadata es editable por el usuario.
 
 export type UserRole = "admin" | "colaborador" | "dev";
 
@@ -15,12 +10,8 @@ type MetadataCarrier = {
 };
 
 export function getUserRole(user: MetadataCarrier | null | undefined): UserRole {
-  const raw =
-    (user?.user_metadata?.role as string | undefined) ??
-    (user?.app_metadata?.role as string | undefined);
-  if (raw === "colaborador") return "colaborador";
-  if (raw === "dev") return "dev";
-  return "admin";
+  const raw = user?.app_metadata?.role;
+  return raw === "admin" || raw === "dev" ? raw : "colaborador";
 }
 
 /** ¿Tiene acceso al panel admin? (admin o dev) */
@@ -32,7 +23,7 @@ export function isAdminLike(role: UserRole): boolean {
 export function mustClockIn(userOrRole: MetadataCarrier | UserRole | null | undefined): boolean {
   const role = typeof userOrRole === "string" ? userOrRole : getUserRole(userOrRole);
   return role === "colaborador" || role === "dev" ||
-    (typeof userOrRole === "object" && userOrRole?.user_metadata?.clock_in_required === true);
+    (typeof userOrRole === "object" && userOrRole?.app_metadata?.clock_in_required === true);
 }
 
 /** ¿Puede usar el panel de vendedor (publicar productos en Facebook)?
@@ -45,10 +36,10 @@ export function canSell(role: UserRole): boolean {
 export function getUserBranchIds(
   user: MetadataCarrier | null | undefined
 ): string[] {
-  const arr = user?.user_metadata?.branch_ids;
+  const arr = user?.app_metadata?.branch_ids;
   if (Array.isArray(arr)) return arr.filter((x): x is string => typeof x === "string");
-  const single = user?.user_metadata?.branch_id as string | undefined;
-  return single ? [single] : [];
+  const single = user?.app_metadata?.branch_id as string | undefined;
+  return typeof single === "string" && single ? [single] : [];
 }
 
 /** Primera sede asignada (compatibilidad con código que espera una). */

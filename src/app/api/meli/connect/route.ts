@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/supabase-server";
 import { meliAuthUrl, meliConfigured } from "@/lib/meli";
@@ -17,5 +18,11 @@ export async function GET() {
     );
     return NextResponse.redirect(back);
   }
-  return NextResponse.redirect(meliAuthUrl(user.id));
+  const state = randomBytes(32).toString("hex");
+  const response = NextResponse.redirect(meliAuthUrl(state));
+  response.cookies.set("meli_oauth_state", JSON.stringify({ state, userId: user.id }), {
+    httpOnly: true, secure: new URL(site).protocol === "https:", sameSite: "lax",
+    path: "/api/meli/callback", maxAge: 600,
+  });
+  return response;
 }

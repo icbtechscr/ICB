@@ -28,20 +28,20 @@ const request = (method = 'GET', origin = 'https://icbtechscr.com') => new Reque
 test('cronograma: sesión, rol y origen se comprueban en el handler antes de acceder a datos', async () => {
   current = null;
   await assert.rejects(server.scheduleActor(request()), e => e.status === 401);
-  current = { id, user_metadata: { role: 'colaborador' } };
+  current = { id, app_metadata: {role:'colaborador'}, user_metadata: {role:'admin'} };
   await assert.rejects(server.scheduleActor(request()), e => e.status === 403);
-  current = { id, user_metadata: { role: 'admin', full_name: 'Admin' } };
+  current = { id, app_metadata: { role: 'admin' }, user_metadata: { full_name: 'Admin' } };
   assert.equal((await server.scheduleActor(request())).dev, false);
   await assert.rejects(server.scheduleActor(request('POST'), true), e => e.status === 403);
   await assert.rejects(server.scheduleActor(request('POST', 'https://otro.example')), e => e.status === 403);
   await assert.rejects(server.scheduleActor(new Request('https://icbtechscr.com/api/admin/schedule', { method: 'POST' })), e => e.status === 403);
-  current = { id, user_metadata: { role: 'dev', full_name: 'Dev' } };
+  current = { id, app_metadata: { role: 'dev' }, user_metadata: { full_name: 'Dev' } };
   const actor = await server.scheduleActor(request('PATCH'), true);
   assert.equal(actor.dev, true);
   assert.equal(actor.id, id);
 });
 test('cronograma: crear detrás del proxy acepta el origen público aunque Host sea interno', async () => {
-  current = { id, user_metadata: { role: 'dev', full_name: 'Dev real' } };
+  current = { id, app_metadata: { role: 'dev' }, user_metadata: { full_name: 'Dev real' } };
   const route = load('app/api/admin/schedule/route.ts', { 'next/server': { NextResponse: Response }, '@/lib/supabase': { createAdminClient: () => sb }, '@/lib/schedule-server': server });
   for (const origin of ['https://www.icbtechscr.com', 'https://icbtechscr.com']) {
     const before = rpcCalls.length;
@@ -136,7 +136,7 @@ test('cronograma: clientes de polling no activan temporizadores de refresco ni c
   assert.notEqual(created[1], created[2]);
 });
 test('cronograma: imágenes solo se sirven si están vinculadas a la tarea y con headers privados', async () => {
-  current = { id, user_metadata: { role: 'admin' } };
+  current = { id, app_metadata: { role: 'admin' } };
   let path = `${id}/${id}`, downloaded = [];
   const attachment = () => ({ id, path, mime: 'image/png', name: 'prueba.png' });
   const chain = {};
@@ -161,7 +161,7 @@ test('cronograma: imágenes solo se sirven si están vinculadas a la tarea y con
   assert.equal(downloaded.length, 1);
 });
 test('cronograma: avance guarda imágenes privadas y autor real; limpia rechazos y preserva respuestas ambiguas', async () => {
-  current = { id, user_metadata: { role: 'dev', full_name: 'Dev real' } };
+  current = { id, app_metadata: { role: 'dev' }, user_metadata: { full_name: 'Dev real' } };
   let rpcError = null;
   const uploads = [], removals = [], writes = [];
   const chain = {};

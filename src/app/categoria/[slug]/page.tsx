@@ -11,6 +11,7 @@ import {
   getCategoryBySlug,
   type Product,
 } from "@/lib/products";
+import { createCatalogLoader } from "@/lib/catalog-load";
 import { getCategoryGroup } from "@/lib/category-tree";
 import { absoluteUrl, SITE_NAME, SITE_OG_IMAGE_URL } from "@/lib/site";
 
@@ -35,13 +36,14 @@ function sortProducts(products: Product[], sort: string): Product[] {
   }
 }
 
-async function resolveCategory(
+async function loadCategory(
   slug: string
-): Promise<{ name: string; products: Product[] } | null> {
+): Promise<{ name: string; products: Product[]; childCats: Awaited<ReturnType<typeof getChildCategories>> } | null> {
   const real = await getCategoryBySlug(slug);
   if (real) {
     // Incluye el padre + sus subcategorías (ej. Redes muestra Routers, Switches…).
-    return { name: real.name, products: await getProductsByCategoryDeep(slug) };
+    const [products, childCats] = await Promise.all([getProductsByCategoryDeep(slug), getChildCategories(slug)]);
+    return { name: real.name, products, childCats };
   }
   // Categoría "padre" sin página propia (ej. redes): juntar subcategorías.
   const group = getCategoryGroup(slug);
@@ -49,10 +51,13 @@ async function resolveCategory(
     return {
       name: group.name,
       products: await getProductsByCategorySlugs(group.childSlugs),
+      childCats: [],
     };
   }
   return null;
 }
+
+const resolveCategory = createCatalogLoader(loadCategory);
 
 export async function generateMetadata({
   params,
@@ -63,7 +68,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const filters = await searchParams;
-  const view = await resolveCategory(slug);
+  let view: Awaited<ReturnType<typeof resolveCategory>>;
+  try { view = await resolveCategory(slug); }
+  catch { return { title: "Catálogo temporalmente no disponible", robots: { index: false, follow: true } }; }
   if (!view) return { title: "Categoría no encontrada" };
   const desc = `Comprá ${view.name.toLowerCase()} en ICB Technologies Costa Rica. Productos con garantía oficial y envío a todo el país.`;
   const url = absoluteUrl(`/categoria/${slug}`);
@@ -98,10 +105,13 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const view = await resolveCategory(slug);
+  let view: Awaited<ReturnType<typeof resolveCategory>>;
+  try { view = await resolveCategory(slug); }
+  catch {
+    return <section className="mx-auto max-w-7xl p-8"><h1 className="text-2xl font-bold">Catálogo temporalmente no disponible</h1><p>Intentá nuevamente en unos minutos.</p><Link href="/productos" className="underline">Volver al catálogo</Link></section>;
+  }
   if (!view) notFound();
-
-  const childCats = await getChildCategories(slug);
+  const childCats = view.childCats;
 
   const sort = sp.sort ?? "relevancia";
   const brand = sp.brand ?? "";
