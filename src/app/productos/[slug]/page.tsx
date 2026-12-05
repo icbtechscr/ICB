@@ -241,11 +241,7 @@ export default async function ProductPage({
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-700 ring-1 ring-sky-200">
                   {STOCK_LABELS[displayStockStatus]}
                 </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-sm font-semibold text-ink-500 ring-1 ring-ink-200">
-                  {STOCK_LABELS[displayStockStatus]}
-                </span>
-              )}
+              ) : null /* Zero stock shows no label: the cart button is disabled instead. */}
               </StockDisplayBadge>
             </div>
 

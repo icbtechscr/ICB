@@ -1,4 +1,4 @@
-// 'unavailable' comes only from the SGI for items with no inventory of their own (kits):
+// 'unavailable' comes from the SGI for items at zero stock or with no inventory of their own (kits):
 // the store shows no stock label for them and does not let customers buy them.
 export const STOCK_DISPLAY_MODES=['automatic','in_stock','out_of_stock','unavailable'] as const;
 export type StockDisplayMode=typeof STOCK_DISPLAY_MODES[number];

@@ -54,4 +54,16 @@ if(isSgi){
   assert.doesNotMatch(html,/agotado/i);assert.match(html,/<button[^>]*disabled=""/);assert.equal(added,0);
   const sale=load('src/lib/web-purchase-stock.ts').webPurchaseStock('in_stock',10,'unavailable');assert.equal(stock.isPurchasableProduct(sale.stockStatus,sale.stockQty,100),false);
  });
+ test('a product at zero stock never shows a sold-out label on the card, and still cannot be bought',()=>{
+  mode='automatic';let added=0;
+  const p={id:uuid,name:'Monitor',slug:'monitor',sku:'QA-0',priceCRC:100,salePriceCRC:null,stockQty:0,stockStatus:'out_of_stock',brand:null,images:[],categories:[],description:'',shortDescription:''};
+  const mocks={'next/link':{default:({children,href})=>React.createElement('a',{href},children)},'./StockDisplayBadge':badge,'@/components/seasonal/ChristmasFrame':{ChristmasFrame:()=>null},'@/components/ProductImage':{ProductImage:()=>null,normalizeProductImageSrc:s=>s},'@/lib/cart':{useCart:()=>({add(){added++}})},'@/lib/use-stock-display':{useStockDisplay:()=>mode},'@/lib/web-purchase-stock':load('src/lib/web-purchase-stock.ts'),'@/lib/stock':stock,'@/lib/utils':{formatCRC:n=>'₡'+n},'framer-motion':{motion:{article:({children,className})=>React.createElement('article',{className},children)}}};
+  const Card=load('src/components/ProductCard.tsx',mocks).ProductCard;
+  const html=render(React.createElement(Card,{product:p}));assert.doesNotMatch(html,/agotado/i);assert.match(html,/<button[^>]*disabled=""/);assert.equal(added,0);
+  assert.match(render(React.createElement(Card,{product:{...p,stockStatus:'backorder',stockQty:null}})),/Contrapedido/);
+ });
+ test('the product page shows no automatic sold-out label',()=>{
+  const page=fs.readFileSync(path.join(root,'src/app/productos/[slug]/page.tsx'),'utf8');
+  assert.doesNotMatch(page,/text-ink-500 ring-1 ring-ink-200">\s*\{STOCK_LABELS\[displayStockStatus\]\}/);
+ });
 }

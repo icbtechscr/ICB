@@ -90,12 +90,9 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
               </span>
             )}
             <StockDisplayBadge id={product.id}>
-            {displayStockStatus !== "in_stock" && (
-              <span
-                className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${
-                  displayStockStatus === "backorder" ? "bg-sky-600" : "bg-ink-800"
-                }`}
-              >
+            {/* Zero stock shows no label: the store only disables the cart. */}
+            {displayStockStatus === "backorder" && (
+              <span className="rounded-md bg-sky-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                 {STOCK_LABELS[displayStockStatus]}
               </span>
             )}
